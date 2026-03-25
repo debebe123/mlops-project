@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NutriTrack — Modern Nutrition Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#f0f4f8;--surface:#ffffff;--card:#ffffff;--border:#e2e8f0;--border2:#cbd5e1;--primary:#0ea5e9;--primary-dim:rgba(14,165,233,.1);--primary-dark:#0284c7;--secondary:#a21563;--secondary-dim:rgba(162,21,99,.1);--accent:#f18f01;--green:#10b981;--amber:#f59e0b;--red:#ef4444;--text:#0f172a;--text2:#475569;--muted:#94a3b8;--r:12px;--r-sm:8px;--shadow:0 1px 3px rgba(0,0,0,.08),0 4px 16px rgba(0,0,0,.06);--shadow-lg:0 8px 32px rgba(0,0,0,.12)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow:hidden}
+#app{height:100vh;display:flex;flex-direction:column}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:12px;flex-shrink:0;box-shadow:var(--shadow)}
+.logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),#38bdf8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.logo-text{font-size:1.2rem;font-weight:800;letter-spacing:-.02em}.logo-text span{color:var(--primary)}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.version-badge{background:var(--primary-dim);color:var(--primary);font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.06em;text-transform:uppercase}
+.main-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;flex-shrink:0}
+.main-tab{padding:12px 20px;border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;display:flex;align-items:center;gap:6px}
+.main-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.body{flex:1;overflow:hidden;display:flex}
+.screen{display:none;width:100%;height:100%}.screen.active{display:flex}
+#screen-tracker{flex-direction:row}
+.left-panel{width:400px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow:hidden}
+.left-scroll{flex:1;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.section-header{display:flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text2);margin-bottom:8px}
+.goal-select{width:100%;padding:10px 14px;background:var(--bg);border:1.5px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-color:var(--bg);transition:border-color .2s;margin-bottom:14px}
+.goal-select:focus{border-color:var(--primary)}
+.food-row{display:grid;grid-template-columns:1fr 76px 28px;gap:6px;align-items:center;margin-bottom:6px;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.food-search-wrap{position:relative}
+.food-input{width:100%;padding:8px 10px;background:var(--bg);border:1.5px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:.82rem;outline:none;transition:border-color .2s}
+.food-input:focus{border-color:var(--primary);background:white}
+.gram-input{width:100%;padding:8px 4px;text-align:center;background:var(--bg);border:1.5px solid var(--border2);border-radius:var(--r-sm);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:.8rem;outline:none;transition:border-color .2s}
+.gram-input:focus{border-color:var(--primary)}
+.del-btn{width:26px;height:26px;border:none;background:transparent;color:var(--muted);cursor:pointer;border-radius:6px;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.del-btn:hover{background:rgba(239,68,68,.1);color:var(--red)}
+.ac-list{position:absolute;top:100%;left:0;right:0;z-index:999;background:white;border:1.5px solid var(--border2);border-radius:var(--r-sm);margin-top:3px;max-height:190px;overflow-y:auto;box-shadow:var(--shadow-lg);display:none}
+.ac-list.show{display:block}
+.ac-item{padding:8px 12px;cursor:pointer;font-size:.8rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;transition:background .1s}
+.ac-item:last-child{border-bottom:none}.ac-item:hover{background:var(--primary-dim)}
+.ac-item em{color:var(--primary);font-style:normal;font-weight:700}
+.ac-cal{font-size:.68rem;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.left-actions{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;gap:8px;flex-shrink:0}
+.btn-row{display:flex;gap:8px}
+.btn{padding:9px 14px;border:none;border-radius:var(--r-sm);font-family:'Plus Jakarta Sans',sans-serif;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:5px;white-space:nowrap;justify-content:center}
+.btn-primary{background:var(--primary);color:white;flex:1}.btn-primary:hover{background:var(--primary-dark)}.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-outline{background:transparent;border:1.5px solid var(--border2);color:var(--text2);flex:1}.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-secondary{background:var(--secondary);color:white;flex:1}.btn-secondary:hover{background:#8b1254}
+.btn-accent{background:var(--accent);color:white;flex:1}.btn-accent:hover{background:#d97e00}
+.btn-green{background:var(--green);color:white;flex:1}.btn-green:hover{background:#059669}
+.right-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.right-tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);padding:0 16px;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.right-tabs::-webkit-scrollbar{display:none}
+.right-tab{padding:11px 16px;border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;font-size:.78rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.right-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.right-content{flex:1;overflow-y:auto;padding:20px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.right-content::-webkit-scrollbar{width:4px}.right-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.rpanel{display:none}.rpanel.active{display:block}
+.panel-title{font-size:1rem;font-weight:800;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.nutrient-category{margin-bottom:20px}
+.cat-title{font-size:.68rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:white;padding:4px 12px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;margin-bottom:10px}
+.cat-minerals{background:var(--primary)}.cat-vitamins{background:var(--secondary)}.cat-special{background:var(--accent)}
+.nutrient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.nutrient-card{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:12px;transition:all .2s}
+.nutrient-card:hover{border-color:var(--primary);box-shadow:var(--shadow)}
+.nc-name{font-size:.82rem;font-weight:700;margin-bottom:2px}.nc-target{font-size:.72rem;color:var(--muted)}
+.nc-bar-wrap{height:4px;background:var(--border);border-radius:4px;margin-top:8px;overflow:hidden}
+.nc-bar{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1);width:0}
+.nc-bar-green{background:linear-gradient(90deg,var(--green),#34d399)}.nc-bar-yellow{background:linear-gradient(90deg,var(--amber),#fbbf24)}.nc-bar-red{background:linear-gradient(90deg,var(--red),#f97316)}
+.nc-pct{font-size:.68rem;font-weight:700;margin-top:4px;font-family:'JetBrains Mono',monospace}
+.bf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.bf-card{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:14px;transition:all .2s;cursor:pointer}
+.bf-card:hover{border-color:var(--primary);box-shadow:var(--shadow);transform:translateY(-1px)}
+.bf-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+.bf-name{font-size:.82rem;font-weight:700}
+.bf-pct{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:20px;font-family:'JetBrains Mono',monospace;background:var(--primary-dim);color:var(--primary)}
+.bf-nutrients{font-size:.7rem;color:var(--muted)}
+.tl-section{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.tl-section-title{font-size:.82rem;font-weight:700;color:var(--primary);margin-bottom:8px}
+.tl-item{font-size:.8rem;color:var(--text2);padding:4px 0;border-bottom:1px solid var(--border);line-height:1.5}.tl-item:last-child{border-bottom:none}
+.analysis-hero{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px;display:flex;align-items:center;gap:16px}
+.ring-wrap{position:relative;flex-shrink:0}
+.ring-svg{width:84px;height:84px}
+.ring-track{fill:none;stroke:var(--border);stroke-width:8}
+.ring-fill{fill:none;stroke:var(--primary);stroke-width:8;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.4,0,.2,1)}
+.ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hero-stats h3{font-size:.9rem;font-weight:800;margin-bottom:6px}
+.stat-row{font-size:.76rem;color:var(--text2);margin-bottom:3px}
+.top-minerals{margin-left:auto;min-width:150px}
+.tm-title{font-size:.66rem;font-weight:700;color:var(--primary);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.tm-row{display:flex;align-items:center;gap:5px;margin-bottom:3px;font-size:.72rem}
+.tm-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.two-col{display:grid;grid-template-columns:1fr 260px;gap:14px}
+.np-header{display:grid;grid-template-columns:140px 1fr 88px;gap:6px;font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:5px 8px;background:var(--bg);border-radius:var(--r-sm);margin-bottom:4px}
+.np-row{display:grid;grid-template-columns:140px 1fr 88px;gap:6px;align-items:center;padding:7px 8px;background:white;border:1px solid var(--border);border-radius:var(--r-sm);margin-bottom:3px;animation:fadeUp .25s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.np-name{font-size:.76rem;display:flex;align-items:center;gap:4px;font-weight:500}
+.np-bar-wrap{height:5px;background:var(--bg);border-radius:4px;overflow:hidden}
+.np-bar{height:100%;border-radius:4px;transition:width .8s cubic-bezier(.4,0,.2,1);width:0}
+.np-val{font-size:.68rem;color:var(--muted);text-align:right;font-family:'JetBrains Mono',monospace}
+.side-card{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.side-title{font-size:.8rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:5px}
+.gi-item{margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)}.gi-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.gi-name{font-size:.78rem;font-weight:600;margin-bottom:3px}
+.gi-bar-bg{height:7px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:2px}
+.gi-bar{height:100%;border-radius:4px;background:var(--primary);transition:width .8s cubic-bezier(.4,0,.2,1)}
+.gi-meta{display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted)}
+.qs-item{font-size:.76rem;color:var(--text2);padding:4px 0;border-bottom:1px solid var(--border)}.qs-item:last-child{border-bottom:none}
+.rec-item{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.rec-nutrient{font-size:.76rem;color:var(--red);font-weight:700;margin-bottom:6px}
+.rec-foods{display:flex;flex-wrap:wrap;gap:5px}
+.rec-tag{padding:4px 10px;font-size:.7rem;border-radius:20px;background:var(--primary-dim);border:1px solid var(--border);color:var(--primary);cursor:pointer;font-weight:500;transition:all .15s}
+.rec-tag:hover{background:var(--primary);color:white}
+.snack-section{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.snack-section-title{font-size:.8rem;font-weight:700;color:var(--accent);margin-bottom:8px}
+.snack-item{font-size:.8rem;color:var(--text2);padding:5px 0;border-bottom:1px solid var(--border);line-height:1.5;display:flex;gap:8px}.snack-item:last-child{border-bottom:none}
+.analytics-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.analytics-card{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:16px;text-align:center}
+.ac-value{font-size:1.7rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--primary)}.ac-label{font-size:.72rem;color:var(--muted);margin-top:4px}
+.hist-item{background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:8px;animation:fadeUp .3s ease both}
+.hist-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.hist-date{font-size:.7rem;color:var(--muted);font-family:'JetBrains Mono',monospace}.hist-goal{font-size:.82rem;font-weight:600}
+.hist-pct{font-size:.95rem;font-weight:800;font-family:'JetBrains Mono',monospace}
+.hist-bar-bg{height:3px;background:var(--bg);border-radius:4px;margin-bottom:7px}
+.hist-bar-fill{height:100%;border-radius:4px;background:var(--primary)}
+.hist-chips{display:flex;flex-wrap:wrap;gap:3px}
+.hist-chip{font-size:.62rem;padding:2px 6px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--muted)}
+.cat-sub{font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:8px 0 4px}
+.toast{position:fixed;bottom:20px;right:20px;z-index:9999;background:var(--text);color:white;padding:10px 18px;border-radius:var(--r);font-size:.8rem;font-weight:500;opacity:0;transform:translateY(10px);transition:all .3s;box-shadow:var(--shadow-lg)}
+.toast.show{opacity:1;transform:none}.toast.ok{background:var(--green)}.toast.err{background:var(--red)}
+.empty{text-align:center;padding:40px 20px;color:var(--muted)}.empty-icon{font-size:2.5rem;margin-bottom:8px}.empty p{font-size:.82rem}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="logo-icon">🥗</div>
+      <span class="logo-text">Modern <span>Nutrition</span> Tracker</span>
+    </div>
+    <div class="header-right">
+      <span style="font-size:.75rem;color:var(--muted);margin-right:4px">Theme:</span>
+      <span class="version-badge">Default</span>
+    </div>
+  </header>
+
+  <div class="main-tabs">
+    <button class="main-tab active" onclick="switchMain('tracker',this)">🍽 Tracker</button>
+    <button class="main-tab" onclick="switchMain('analytics',this)">📊 Analytics</button>
+  </div>
+
+  <div class="body">
+    <!-- TRACKER -->
+    <div class="screen active" id="screen-tracker">
+      <div class="left-panel">
+        <div class="left-scroll">
+          <div class="section-header" style="margin-bottom:8px"><span>🎯</span> Health Goal</div>
+          <select class="goal-select" id="goalSelect" onchange="onGoalChange()"></select>
+          <div class="section-header" style="margin-bottom:8px"><span>🥩</span> Food Intake</div>
+          <div id="foodRows"></div>
+        </div>
+        <div class="left-actions">
+          <div class="btn-row">
+            <button class="btn btn-outline" onclick="addFoodRow()">＋ Add Food</button>
+            <button class="btn btn-primary" id="calcBtn" onclick="calculate()" disabled>⚡ Calculate Nutrition</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-secondary" onclick="showSnackIdeas()">🍿 Snack Ideas</button>
+            <button class="btn btn-accent" onclick="switchMain('analytics',document.querySelectorAll('.main-tab')[1])">📊 Analytics</button>
+            <button class="btn btn-green" onclick="analyzeFood()">🔍 Analyze Food</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="right-tabs">
+          <button class="right-tab active" id="rtab-keynutrients" onclick="switchRight('keynutrients',this)">🔑 Key Nutrients</button>
+          <button class="right-tab" id="rtab-bestfoods" onclick="switchRight('bestfoods',this)">🏆 Best Foods</button>
+          <button class="right-tab" id="rtab-timeline" onclick="switchRight('timeline',this)">📅 Timeline & Tips</button>
+          <button class="right-tab" id="rtab-progress" onclick="switchRight('progress',this)" style="display:none">📈 Progress Analysis</button>
+          <button class="right-tab" id="rtab-visualization" onclick="switchRight('visualization',this)" style="display:none">📊 Visualization</button>
+          <button class="right-tab" id="rtab-recommendations" onclick="switchRight('recommendations',this)" style="display:none">💡 Recommendations</button>
+          <button class="right-tab" id="rtab-snacks" onclick="switchRight('snacks',this)" style="display:none">🍿 Snack Ideas</button>
+        </div>
+        <div class="right-content">
+          <div class="rpanel active" id="rpanel-keynutrients"></div>
+          <div class="rpanel" id="rpanel-bestfoods"></div>
+          <div class="rpanel" id="rpanel-timeline"></div>
+          <div class="rpanel" id="rpanel-progress"></div>
+          <div class="rpanel" id="rpanel-visualization"></div>
+          <div class="rpanel" id="rpanel-recommendations"></div>
+          <div class="rpanel" id="rpanel-snacks"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="screen" id="screen-analytics">
+      <div style="flex:1;overflow-y:auto;padding:20px"><div id="analyticsContent"></div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FOODS=[{name:"Almond",Protein:21.1,Iron:3.7,Zinc:3.1,Copper:1.0,Manganese:2.3,VitaminE:25.6,Magnesium:268,Calcium:264,Riboflavin:1.1,Niacin:3.6,Calories:579},{name:"Apple",Protein:0.3,Iron:0.1,Zinc:0.1,VitaminC:4.6,Fiber:2.4,Calories:52},{name:"Apple Cider Vinegar",AceticAcid:5,Potassium:73,Calories:3},{name:"Artichoke",Cynarin:100,Fiber:5.4,Folate:68,VitaminK:14,Magnesium:60,Calories:47},{name:"Asparagus",Fiber:2.1,Folate:52,VitaminK:50,VitaminA:38,Inulin:15,Calories:20},{name:"Avocado",Protein:2.0,Iron:0.6,Zinc:0.6,Copper:0.2,VitaminC:10,VitaminE:2.1,Omega3:0.1,Potassium:485,MonounsaturatedFats:10,Fiber:6.7,VitaminK:21,Folate:81,Calories:160},{name:"Banana",Protein:1.1,Iron:0.3,Zinc:0.2,Copper:0.1,Manganese:0.3,VitaminC:8.7,Potassium:358,VitaminB6:0.4,Calories:89},{name:"Beansprouts",Protein:3.0,Iron:0.9,Zinc:0.4,VitaminC:13.2,Folate:61,VitaminK:33.0,Magnesium:21,Potassium:149,Fiber:1.8,Catalase:60,Antioxidants:45,Calories:30},{name:"Beef (lean)",Protein:26.0,Iron:2.6,Zinc:6.0,VitaminB12:2.5,Selenium:21.5,Calories:215},{name:"Beef Liver",Choline:420,VitaminA:6500,Iron:17.9,Zinc:4.0,Selenium:52,VitaminB12:70,Calories:175},{name:"Beetroot",Betaine:130,Fiber:2.8,Folate:109,Potassium:325,Manganese:0.3,VitaminC:4.9,Calories:43},{name:"Bell Pepper",Protein:1.0,Iron:0.4,Zinc:0.3,Copper:0.1,VitaminC:128,VitaminA:157,VitaminE:1.6,Calories:31},{name:"Black Beans",Protein:8.9,Iron:2.1,Zinc:1.1,Fiber:8.7,Folate:149,Calories:132},{name:"Black Sesame Seeds",Catalase:80,Copper:4.1,Zinc:7.8,Calcium:975,Iron:14.6,Antioxidants:200,Calories:573},{name:"Blackstrap Molasses",Iron:4.7,Copper:0.6,Manganese:1.5,Calcium:200,Magnesium:50,Calories:290},{name:"Blueberry",Protein:0.7,Iron:0.3,Zinc:0.2,Copper:0.1,Manganese:0.3,VitaminC:9.7,VitaminE:0.6,VitaminK:19.3,Anthocyanins:120,Antioxidants:200,Flavonoids:150,Calories:57},{name:"Bone Broth",Collagen:10,Glycine:3,Glutamine:1,Calcium:15,Magnesium:8,Calories:40},{name:"Brazil Nuts",Selenium:1917,Magnesium:376,Zinc:4.1,Copper:1.7,Manganese:1.2,Antioxidants:250,Calories:659},{name:"Broad Beans",Protein:7.6,Iron:1.5,Zinc:0.5,VitaminC:19.8,Folate:104,VitaminK:3.0,Magnesium:31,Fiber:5.4,"L-Dopa":85,Antioxidants:60,Tyrosine:50,Calories:88},{name:"Broccoli",Protein:2.8,Iron:0.7,Zinc:0.4,VitaminA:623,VitaminC:89,VitaminE:0.8,VitaminK:102,Sulforaphane:15,Glutathione:5,Indole3Carbinol:12,Folate:63,Fiber:2.6,Calories:34},{name:"Brussels Sprouts",Protein:3.4,VitaminC:85,VitaminK:177,Fiber:3.8,Sulforaphane:20,Calories:43},{name:"Button Mushroom",Protein:3.1,Iron:0.5,Zinc:0.5,Copper:0.3,VitaminC:2.1,VitaminD:0.2,Riboflavin:0.4,Niacin:4.5,Calories:22},{name:"Cabbage",Glutamine:0.3,VitaminK:76,VitaminC:36.6,Fiber:2.5,Folate:43,Calories:25},{name:"Carrot",Protein:0.9,Iron:0.3,Zinc:0.3,VitaminA:835,VitaminC:5.9,Potassium:320,Calories:41},{name:"Cashew",Protein:18.2,Iron:6.7,Copper:1.7,Zinc:5.8,Manganese:1.7,VitaminE:0.9,Magnesium:292,Selenium:19.9,Calories:553},{name:"Cheese (Cheddar)",Protein:25.0,Iron:0.7,Zinc:3.1,Calcium:721,VitaminB12:1.1,Calories:402},{name:"Chia Seeds",Protein:16.5,Iron:7.7,Zinc:4.6,Copper:0.9,Manganese:2.7,Omega3:17.8,Fiber:34.4,Calcium:631,Calories:486},{name:"Chicken Breast",Protein:31.0,Iron:1.0,Zinc:1.0,VitaminB6:0.6,VitaminB12:0.3,Selenium:27.6,Niacin:12.5,Calories:165},{name:"Chickpeas",Protein:8.9,Iron:2.9,Zinc:1.5,Copper:0.4,Manganese:1.0,Fiber:7.6,Folate:172,Magnesium:48,Calories:164},{name:"Chlorella",Catalase:120,Chlorophyll:300,Iron:12.0,Zinc:0.7,VitaminB12:0.1,Antioxidants:250,Calories:400},{name:"Clam (花甲)",Protein:13.0,Iron:20.0,Zinc:2.5,Copper:0.6,VitaminB12:98.0,Selenium:24.0,Magnesium:30.0,Omega3:0.2,Taurine:50.0,Antioxidants:80,Calories:74},{name:"Coconut Water",Potassium:250,Sodium:105,Magnesium:25,Calcium:24,Calories:19},{name:"Crab",Protein:19.4,Iron:0.8,Zinc:3.0,Copper:0.8,Omega3:0.6,VitaminB12:9.0,Selenium:37.0,Calories:97},{name:"Cucumber",Silica:5.0,VitaminK:16.4,Potassium:147,VitaminC:2.8,Fiber:0.5,Calories:15},{name:"Dandelion Greens",VitaminK:778,VitaminA:508,Calcium:187,Iron:3.1,Inulin:15,Potassium:397,Calories:45},{name:"Dark Chocolate",Flavonoids:150,Caffeine:20,Antioxidants:200,Magnesium:228,Iron:11.9,Fiber:10.9,Copper:1.8,Manganese:1.9,Calories:546},{name:"Egg (whole)",Protein:13.0,Iron:1.2,Zinc:1.0,Copper:0.06,VitaminA:140,Biotin:10,Omega3:0.05,Selenium:30.7,VitaminB12:0.9,Riboflavin:0.5,Choline:680,VitaminD:2.2,VitaminE:1.0,Folate:47,Calories:155},{name:"Egg Yolk",Choline:680,VitaminA:140,VitaminD:2.2,Biotin:10,Calories:322},{name:"Fava Beans",Protein:7.6,Iron:1.5,Zinc:0.5,VitaminC:19.8,Folate:104,VitaminK:3.0,Magnesium:31,Fiber:5.4,"L-Dopa":85,Antioxidants:60,Tyrosine:50,Calories:88},{name:"Flax Seeds",Protein:18.3,Iron:5.7,Zinc:4.3,Copper:1.2,Manganese:2.5,Omega3:22.8,Fiber:27.3,Calories:534},{name:"Garlic",Protein:6.4,Iron:1.7,Zinc:1.2,Copper:0.3,Manganese:1.7,VitaminC:31,Selenium:14.2,Allicin:5,Glutathione:8,Calories:149},{name:"Gelatin",Collagen:85,Glycine:25,Calories:335},{name:"Ginger",Gingerol:200,Magnesium:43,Potassium:415,VitaminC:5,Manganese:0.2,Calories:80},{name:"Greek Yogurt",Protein:10.0,Zinc:0.5,Calcium:110,VitaminB12:0.8,Calories:59},{name:"Green Tea",Catechins:120,EGCG:80,Antioxidants:150,LTheanine:8,Calories:1},{name:"Kale",Protein:3.3,Iron:1.6,Zinc:0.4,VitaminA:241,VitaminC:120,VitaminE:1.5,VitaminK:817,Sulforaphane:12,Glutathione:8,Indole3Carbinol:10,Lutein:18,BetaCarotene:6,Folate:29,Calcium:254,Calories:49},{name:"Kefir",Probiotics:150,Calcium:120,Magnesium:12,VitaminB12:0.5,Biotin:3,Calories:61},{name:"Kimchi",Probiotics:95,VitaminC:22,VitaminA:81,VitaminK:44,Fiber:2.4,Sodium:670,Potassium:250,Calories:15},{name:"Kiwi",Protein:1.1,Iron:0.3,Zinc:0.1,VitaminC:93,VitaminE:1.5,Potassium:312,Calories:61},{name:"Lamb",Protein:25.0,Iron:1.8,Zinc:4.5,VitaminB12:2.7,Selenium:19.0,Calories:258},{name:"Lemon",VitaminC:53,Citrate:50,Potassium:138,Calories:29},{name:"Lentils",Protein:9.0,Iron:3.3,Zinc:1.3,Copper:0.3,Manganese:0.5,Fiber:7.9,Folate:181,Potassium:369,Calories:116},{name:"Liver",Copper:12,Iron:17.9,Zinc:4.0,Selenium:52,VitaminA:6500,VitaminB12:70,Folate:253,Choline:420,Calories:175},{name:"Mackerel",Protein:19.0,Iron:1.6,Zinc:1.0,Omega3:2.7,VitaminD:16.1,Selenium:44.1,Calories:205},{name:"Microgreens",Catalase:150,Antioxidants:300,VitaminC:80,VitaminK:200,Folate:85,Zinc:0.8,Iron:2.0,Calories:30},{name:"Milk",Protein:3.4,Zinc:0.4,Calcium:125,VitaminD:1.0,Calories:61},{name:"Milk Thistle",Silymarin:80,Antioxidants:100,Flavonoids:60,Calories:30},{name:"Oats",Protein:16.9,Iron:4.7,Zinc:4.0,Copper:0.4,Manganese:4.9,Fiber:10.6,Magnesium:177,Silica:20.0,Calories:389},{name:"Okra (秋葵)",Protein:1.9,Iron:0.6,Zinc:0.5,VitaminB6:0.2,Selenium:0.6,Niacin:0.8,Fiber:3.2,Calcium:82,VitaminK:53.0,VitaminC:23.0,Folate:60.0,Magnesium:57,Potassium:299,VitaminA:36.0,Calories:33},{name:"Olive Oil",VitaminE:14.4,Omega3:0.13,MonounsaturatedFats:73,Antioxidants:30,Calories:884},{name:"Onions",Fiber:1.7,VitaminC:7.4,Folate:19,Potassium:146,Quercetin:35,Inulin:10,Calories:40},{name:"Orange",Protein:0.9,Iron:0.1,VitaminC:53.2,Folate:30,Potassium:181,Calories:47},{name:"Oyster",Protein:9.0,Iron:7.0,Zinc:16.0,Copper:1.8,Omega3:0.6,VitaminB12:16.0,Selenium:77.0,Calories:68},{name:"Papaya",VitaminC:60.9,Folate:37,Fiber:1.7,Potassium:182,Calories:43},{name:"Parsley",VitaminK:1640,VitaminC:133,Chlorophyll:20,Calories:36},{name:"Peanuts",Protein:25.8,Niacin:12.1,Magnesium:168,VitaminE:8.3,Fiber:8.5,Calories:567},{name:"Pineapple",VitaminC:47.8,Manganese:0.9,Fiber:1.4,Potassium:109,Calories:50},{name:"Pistachio",Protein:20.0,Iron:4.0,Zinc:2.2,Copper:1.3,Manganese:1.2,VitaminE:2.9,Magnesium:121,VitaminB6:1.7,Calories:560},{name:"Pumpkin Seeds",Protein:30.2,Iron:8.8,Zinc:7.8,Copper:1.3,Manganese:2.0,Magnesium:592,Potassium:809,Calories:559},{name:"Quinoa",Protein:4.4,Iron:1.5,Zinc:1.1,Copper:0.2,Manganese:0.6,Magnesium:64,Potassium:172,Calories:120},{name:"Salmon",Protein:20.4,Iron:0.5,Zinc:0.6,VitaminA:50,VitaminD:10.9,Omega3:2.5,Selenium:36.5,VitaminB12:3.2,VitaminB6:0.6,Calories:208},{name:"Sardine",Protein:25.0,Iron:2.9,Zinc:1.3,Copper:0.2,VitaminD:4.8,Omega3:1.5,Calcium:382,Selenium:52.7,VitaminB12:8.9,Calories:208},{name:"Seaweed",Iodine:150,Calcium:168,Iron:2.8,Magnesium:121,Fiber:3.6,Calories:45},{name:"Seaweed Combo (Kelp+Nori)",Iodine:200,Tyrosine:80,Iron:3.0,Zinc:1.5,Copper:0.4,Calcium:150,Antioxidants:300,VitaminB12:5.0,Calories:45},{name:"Sesame Seeds",Protein:17.0,Iron:14.6,Zinc:7.8,Copper:4.1,Manganese:2.5,Calcium:975,Magnesium:351,Calories:573},{name:"Shiitake Mushroom",Protein:3.3,Iron:1.3,Zinc:0.9,Copper:0.9,VitaminD:0.4,Selenium:5.7,Riboflavin:0.5,Niacin:5.0,Calories:34},{name:"Shrimp",Protein:24.0,Iron:2.0,Zinc:1.3,Copper:0.3,VitaminE:2.3,Omega3:0.5,Selenium:49.5,Calories:99},{name:"Spinach",Protein:2.9,Iron:2.7,Zinc:0.5,Copper:0.1,Manganese:0.9,VitaminA:469,VitaminC:28,VitaminK:483,Folate:194,Lutein:12,BetaCarotene:5,Magnesium:87,VitaminE:2.0,Calories:23},{name:"Spirulina",Catalase:110,Protein:57.0,Iron:28.5,Copper:6.1,Zinc:2.0,Antioxidants:280,Calories:290},{name:"Sprouted Peas",Protein:8.8,Iron:3.2,Zinc:1.5,Copper:0.3,Manganese:0.7,VitaminC:22.0,VitaminK:35,Folate:95,VitaminB6:0.2,Thiamine:0.4,Riboflavin:0.2,Niacin:2.5,Magnesium:55,Potassium:320,Fiber:5.8,Catalase:40,Antioxidants:180,Calories:105},{name:"Strawberry",Protein:0.7,Iron:0.4,Zinc:0.1,VitaminC:59,Folate:24,Calories:32},{name:"Sunflower Seeds",Protein:21.0,Iron:5.0,Zinc:5.0,Copper:1.8,Manganese:2.0,VitaminE:35.0,Selenium:53.0,Magnesium:325,VitaminB6:1.3,Calories:584},{name:"Sweet Potato",Protein:1.6,Iron:0.6,Zinc:0.3,Copper:0.2,VitaminA:961,VitaminC:2.4,Potassium:337,Fiber:3.0,Calories:86},{name:"Tomato",Protein:0.9,Iron:0.3,Zinc:0.2,VitaminC:14,VitaminA:42,Calories:18},{name:"Tuna",Protein:29.0,Iron:1.3,Zinc:0.8,VitaminD:5.7,Omega3:1.0,Selenium:108.2,Calories:144},{name:"Turkey",Protein:29.0,Iron:1.5,Zinc:2.5,VitaminB6:0.8,Selenium:29.0,Calories:189},{name:"Turmeric+Black Pepper",Curcumin:3,Manganese:1.9,Iron:26,Potassium:2080,Fiber:21,Antioxidants:150,Calories:354},{name:"Walnuts",Protein:15.2,Iron:2.9,Zinc:3.1,Copper:1.6,Manganese:3.4,VitaminE:0.7,Omega3:9.1,Magnesium:158,Antioxidants:100,Calories:654},{name:"Watermelon",Water:92,VitaminC:8.1,Potassium:112,Calories:30},{name:"Wheatgrass",Catalase:130,Chlorophyll:400,Iron:2.1,VitaminC:13.3,Antioxidants:220,Calories:25},{name:"Yogurt",Probiotics:100,Calcium:110,Magnesium:11,Zinc:0.5,Protein:3.5,Potassium:141,Calories:61}];
+FOODS.sort((a,b)=>a.name.localeCompare(b.name));
+const UNITS={VitaminA:"µg",VitaminC:"mg",VitaminD:"µg",VitaminE:"mg",VitaminK:"µg",VitaminB6:"mg",VitaminB12:"µg",Biotin:"µg",Folate:"µg",Riboflavin:"mg",Niacin:"mg",Thiamine:"mg",Iron:"mg",Zinc:"mg",Copper:"mg",Magnesium:"mg",Calcium:"mg",Potassium:"mg",Selenium:"µg",Manganese:"mg",Phosphorus:"mg",Iodine:"µg",Pantothenic_Acid:"mg",Omega3:"g",Collagen:"g",Glutamine:"g",Curcumin:"mg",Gingerol:"mg",Catalase:"U","L-Dopa":"mg",Tyrosine:"mg",Sulforaphane:"mg",Silymarin:"mg",Catechins:"mg",EGCG:"mg",Anthocyanins:"mg",Flavonoids:"mg",Antioxidants:"ORAC",Taurine:"mg",Lutein:"mg",MonounsaturatedFats:"g",Fiber:"g",Caffeine:"mg",Inulin:"g",Choline:"mg",Citrate:"mg",AceticAcid:"mg",Allicin:"mg",Betaine:"mg",CaprylicAcid:"mg",Cynarin:"mg",LTheanine:"mg",Protein:"g",Calories:"kcal",Water:"g",Silica:"mg",Sodium:"mg"};
+const VITAMINS=new Set(["VitaminA","VitaminC","VitaminD","VitaminE","VitaminK","VitaminB6","VitaminB12","Biotin","Folate","Riboflavin","Niacin","Thiamine","Pantothenic_Acid"]);
+const MINERALS=new Set(["Iron","Zinc","Copper","Magnesium","Calcium","Potassium","Selenium","Manganese","Phosphorus","Iodine","Sodium"]);
+const GOALS={"Hair Health":{Protein:50,Iron:18,Zinc:11,Copper:0.9,Manganese:2.3,VitaminA:900,VitaminC:90,VitaminE:15,Biotin:30,Omega3:1.6,Selenium:55,Catalase:30,Chlorophyll:100},"Brain Health":{Omega3:2.0,VitaminB12:2.4,VitaminB6:1.3,Folate:400,Iron:16,Zinc:11,Magnesium:400,VitaminE:15,VitaminD:15,VitaminK:120,VitaminC:90,Choline:500,Curcumin:100,Flavonoids:500,Antioxidants:300,MonounsaturatedFats:50,Fiber:30,Selenium:55,Copper:0.9,Lutein:10,Anthocyanins:100,Sulforaphane:10,"L-Dopa":50},"Gray Hair Prevention & Reversal":{VitaminB12:2.4,Folate:400,Biotin:30,Pantothenic_Acid:5,Copper:0.9,Iron:18,Zinc:11,VitaminD:20,VitaminE:15,Catalase:50,Antioxidants:300,Tyrosine:500,"L-Dopa":50},"Skin Health":{Protein:45,VitaminC:100,VitaminE:15,Zinc:10,Copper:1.0,Omega3:2.0,VitaminA:900,Selenium:55},"Energy & Vitality":{Protein:55,Iron:16,Zinc:12,VitaminB6:1.3,VitaminB12:2.4,Magnesium:400,Potassium:3500,Copper:0.9},"Immune Support":{Protein:50,VitaminC:120,Zinc:11,VitaminA:900,VitaminE:15,Iron:18,Selenium:55,VitaminD:15},"Brain Function":{Omega3:2.0,VitaminB12:2.4,VitaminB6:1.3,Folate:400,Iron:16,Zinc:11,Magnesium:400,VitaminE:15},"Muscle Growth":{Protein:80,Zinc:12,Magnesium:420,Iron:16,Potassium:3500,VitaminD:15},"Bone Health":{Calcium:1000,VitaminD:15,Magnesium:400,VitaminK:120,Phosphorus:700,Zinc:11,Copper:0.9},"Heart Health":{Omega3:2.0,Magnesium:400,Potassium:3500,Fiber:30,VitaminE:15,Copper:0.9,Selenium:55},"Feet Health":{Zinc:11,VitaminA:900,VitaminE:15,Omega3:1.6,VitaminC:90,Iron:18,Magnesium:400,Biotin:30,Collagen:10,Riboflavin:1.3,Niacin:16,Silica:10},"Liver Health":{VitaminC:120,Magnesium:400,Potassium:3500,Zinc:12,Selenium:55,Choline:500,Glutathione:50,Sulforaphane:10,Betaine:500,Allicin:5,Curcumin:100,AceticAcid:5,Silymarin:50,Inulin:10,Indole3Carbinol:10,Cynarin:50,Catechins:100,EGCG:50,Iodine:150},"Kidney Health":{Magnesium:400,Potassium:3500,VitaminC:90,VitaminB6:1.3,Calcium:1000,Citrate:100,Antioxidants:100},"Gut Health - Basic":{Magnesium:400,Zinc:11,Potassium:3500,Fiber:30,VitaminD:15,VitaminB12:2.4},"Gut Health - Leaky Gut":{Zinc:15,VitaminA:900,VitaminD:20,Omega3:2.0,Glutamine:5,Collagen:10},"Gut Health - IBS":{Magnesium:400,Fiber:20,VitaminD:15,Zinc:11,Potassium:3000,Gingerol:100},"Gut Health - Anti-Inflammatory":{Omega3:2.0,VitaminC:100,VitaminE:15,Selenium:55,Zinc:12,Magnesium:400,Curcumin:100,Gingerol:100}};
+const TIMELINE={"Gray Hair Prevention & Reversal":{timeline:["1-3 months: Reduced hydrogen peroxide buildup in follicles","3-6 months: Melanocyte stem cell regeneration begins","6-12 months: Visible darkening of recent gray hairs","12-18 months: Significant reversal in hair pigmentation","18+ months: Maintenance of restored natural color"],mechanisms:["Catalase breaks down H₂O₂ that bleaches hair from inside","Copper activates tyrosinase for melanin production","Tyrosine + L-Dopa stimulate melanocyte activity","Antioxidants protect melanocytes from oxidative stress","B12/Folate support DNA repair in stem cells"]},"Brain Health":{timeline:["2-4 weeks: Improved focus and mental clarity","1-3 months: Enhanced memory consolidation","3-6 months: Reduced brain fog and fatigue","6-12 months: Measurable cognitive performance improvements","12+ months: Long-term neuroprotective benefits"],mechanisms:["Omega-3 supports myelin sheath integrity","Choline is precursor to acetylcholine (memory neurotransmitter)","Antioxidants protect neurons from oxidative damage","B vitamins support methylation and neurotransmitter synthesis","Flavonoids increase cerebral blood flow"]},"Hair Health":{timeline:["1 month: Reduced hair shedding","2-3 months: New hair growth begins","3-6 months: Noticeable thickness improvement","6-12 months: Full hair cycle renewal","12+ months: Sustained hair health maintenance"],mechanisms:["Biotin strengthens keratin infrastructure","Iron carries oxygen to hair follicles","Zinc regulates hair tissue growth and repair","Protein provides amino acids for hair shaft construction","VitaminE improves scalp circulation"]},default:{timeline:["2-4 weeks: Initial improvements in energy","1-3 months: Measurable health improvements","3-6 months: Significant body composition changes","6-12 months: Long-term health optimization","12+ months: Sustained wellness benefits"],mechanisms:["Micronutrients support enzymatic reactions","Antioxidants reduce cellular oxidative stress","Minerals support hormonal balance","Vitamins enable metabolic processes","Fiber supports gut microbiome diversity"]}};
+const SNACKS={traditional:[{i:"🫘",n:"Crispy Fried Fava Beans",d:"High in L-Dopa for brain health, protein for satiety"},{i:"🫘",n:"Roasted Broad Beans",d:"Natural dopamine boost, crunchy satisfaction"},{i:"🌊",n:"Seaweed Snacks",d:"Iodine for thyroid, minerals for hair health"},{i:"🍠",n:"Baked Sweet Potato Chips",d:"Beta-carotene for skin, fiber for digestion"},{i:"🎃",n:"Pumpkin Seeds",d:"Zinc for immune, magnesium for relaxation"},{i:"🫛",n:"Wasabi Peas",d:"Protein + spice for metabolism boost"},{i:"🫘",n:"Roasted Chickpeas",d:"Fiber-rich, blood sugar stabilizing"},{i:"🥭",n:"Dried Mango (unsweetened)",d:"Vitamin C, digestive enzymes"}],byGoal:[{g:"Brain Health",f:"Crispy fava beans, walnuts, dark chocolate, blueberries"},{g:"Gray Hair Prevention",f:"Sunflower seeds, broad beans, seaweed snacks, Brazil nuts"},{g:"Energy Boost",f:"Roasted chickpeas, pumpkin seeds, dried apricots, almonds"},{g:"Gut Health",f:"Kefir, kimchi, roasted fava beans, chia pudding"},{g:"Skin Health",f:"Sunflower seeds, almonds, berries, dark chocolate"},{g:"Immune Support",f:"Brazil nuts, citrus peel, ginger chews, pumpkin seeds"}]};
+
+let selectedGoal="Hair Health",entries=[],lastResult=null,rowId=0;
+
+function init(){
+  const sel=document.getElementById('goalSelect');
+  sel.innerHTML=Object.keys(GOALS).map(g=>`<option value="${g}"${g===selectedGoal?' selected':''}>${g}</option>`).join('');
+  addFoodRow();addFoodRow();
+  renderKeyNutrients();renderBestFoods();renderTimeline();
+  document.addEventListener('click',e=>{if(!e.target.closest('.food-search-wrap'))document.querySelectorAll('.ac-list').forEach(a=>a.classList.remove('show'))});
+}
+
+function onGoalChange(){selectedGoal=document.getElementById('goalSelect').value;renderKeyNutrients();renderBestFoods();renderTimeline();if(lastResult)calculate()}
+
+function addFoodRow(pre=''){
+  const id='row_'+(++rowId);
+  const d=document.createElement('div');d.className='food-row';d.id=id;
+  d.innerHTML=`<div class="food-search-wrap"><input class="food-input" placeholder="Select Food" autocomplete="off" value="${pre}" data-selected="${pre}" oninput="onFS(this,'${id}')" onfocus="onFS(this,'${id}')"/><div class="ac-list" id="ac_${id}"></div></div><input class="gram-input" type="number" value="100" min="1" max="2000" onchange="uCB()" inputmode="numeric"/><button class="del-btn" onclick="removeRow('${id}')">✕</button>`;
+  document.getElementById('foodRows').appendChild(d);uCB();
+}
+function removeRow(id){document.getElementById(id)?.remove();uCB()}
+function onFS(inp,id){
+  const q=inp.value.toLowerCase().trim(),ac=document.getElementById('ac_'+id);
+  inp.setAttribute('data-selected','');
+  if(!q){ac.classList.remove('show');return}
+  const m=FOODS.filter(f=>f.name.toLowerCase().includes(q)).slice(0,12);
+  if(!m.length){ac.classList.remove('show');return}
+  ac.innerHTML=m.map(f=>{const i=f.name.toLowerCase().indexOf(q);const hl=f.name.slice(0,i)+'<em>'+f.name.slice(i,i+q.length)+'</em>'+f.name.slice(i+q.length);return`<div class="ac-item" onclick="selF('${id}','${f.name.replace(/'/g,"\\'")}')"><span>${hl}</span><span class="ac-cal">${f.Calories||'—'} kcal</span></div>`}).join('');
+  ac.classList.add('show');
+}
+function selF(id,name){const r=document.getElementById(id);if(!r)return;const i=r.querySelector('.food-input');i.value=name;i.setAttribute('data-selected',name);document.getElementById('ac_'+id).classList.remove('show');uCB()}
+function uCB(){document.getElementById('calcBtn').disabled=!Array.from(document.querySelectorAll('.food-input')).some(i=>i.getAttribute('data-selected'))}
+function getSelFoods(){const r=[];document.querySelectorAll('.food-row').forEach(row=>{const i=row.querySelector('.food-input'),g=row.querySelector('.gram-input'),n=i?.getAttribute('data-selected'),gr=parseFloat(g?.value||100);if(n&&gr>0){const f=FOODS.find(x=>x.name===n);if(f)r.push({food:f,grams:gr})}});return r}
+
+function calculate(){
+  const sel=getSelFoods();if(!sel.length){toast('Select at least one food','err');return}
+  const gd=GOALS[selectedGoal],totals={};let cals=0;
+  sel.forEach(({food,grams})=>{Object.entries(food).forEach(([k,v])=>{if(k!=='name'&&typeof v==='number')totals[k]=(totals[k]||0)+v*grams/100});cals+=(food.Calories||0)*grams/100});
+  const tgts=Object.entries(gd).filter(([,t])=>t>0),met=tgts.filter(([n,t])=>(totals[n]||0)>=t*0.8).length,pct=Math.round((met/tgts.length)*100);
+  const bd=tgts.map(([n,t])=>{const c=totals[n]||0,p=Math.min((c/t)*100,200),cat=VITAMINS.has(n)?'vitamin':MINERALS.has(n)?'mineral':'special';return{nutrient:n,current:+c.toFixed(2),target:t,percent:+p.toFixed(1),unit:UNITS[n]||'',category:cat,status:p>=100?'great':p>=60?'ok':'low'}}).sort((a,b)=>a.percent-b.percent);
+  const sugg=bd.filter(b=>b.status==='low').map(b=>({nutrient:b.nutrient,foods:FOODS.filter(f=>typeof f[b.nutrient]==='number'&&f[b.nutrient]>0).sort((a,c)=>c[b.nutrient]-a[b.nutrient]).slice(0,5).map(f=>f.name)}));
+  lastResult={pct,met,total:tgts.length,bd,sugg,totals,cals:Math.round(cals),foods:sel.map(s=>s.food.name)};
+  saveHist(lastResult);renderProgress(lastResult);renderRec(lastResult);renderKeyNutrients(lastResult);
+  document.getElementById('rtab-progress').style.display='flex';
+  document.getElementById('rtab-visualization').style.display='flex';
+  document.getElementById('rtab-recommendations').style.display='flex';
+  switchRight('progress',document.getElementById('rtab-progress'));
+  toast(`Analysis complete — ${pct}% goal met!`,'ok');
+}
+
+function renderKeyNutrients(res=null){
+  const gd=GOALS[selectedGoal],totals=res?.totals||{};
+  const cats={mineral:[],vitamin:[],special:[]};
+  Object.entries(gd).forEach(([n,t])=>{if(t<=0)return;const cur=totals[n]||0,p=res?Math.min((cur/t)*100,200):null,cat=VITAMINS.has(n)?'vitamin':MINERALS.has(n)?'mineral':'special';cats[cat].push({n,t,cur,p})});
+  let html=`<div class="panel-title">🔑 Key Nutrients for ${selectedGoal}</div>`;
+  [['mineral','⚡ Minerals','cat-minerals'],['vitamin','💊 Vitamins','cat-vitamins'],['special','🌿 Special Compounds','cat-special']].forEach(([k,lbl,cls])=>{
+    if(!cats[k].length)return;
+    html+=`<div class="nutrient-category"><div class="cat-title ${cls}">${lbl}</div><div class="nutrient-grid">`;
+    cats[k].forEach(({n,t,cur,p})=>{
+      const u=UNITS[n]||'',bc=p===null?'':p>=100?'nc-bar-green':p>=60?'nc-bar-yellow':'nc-bar-red',pc=p===null?'var(--muted)':p>=100?'var(--green)':p>=60?'var(--amber)':'var(--red)',bw=p===null?0:Math.min(p,100),ic=MINERALS.has(n)?'⚡':VITAMINS.has(n)?'💊':'🌿';
+      html+=`<div class="nutrient-card"><div class="nc-name">${ic} ${n}</div><div class="nc-target">Target: ${t}${u}</div>${p!==null?`<div class="nc-bar-wrap"><div class="nc-bar ${bc}" data-w="${bw}" style="width:0%"></div></div><div class="nc-pct" style="color:${pc}">${cur.toFixed(1)}/${t}${u} (${p.toFixed(0)}%)</div>`:''}</div>`;
+    });
+    html+=`</div></div>`;
+  });
+  document.getElementById('rpanel-keynutrients').innerHTML=html;
+  requestAnimationFrame(()=>{document.querySelectorAll('.nc-bar[data-w]').forEach(b=>{setTimeout(()=>b.style.width=b.dataset.w+'%',60)})});
+}
+
+function renderBestFoods(){
+  const gd=GOALS[selectedGoal],gn=Object.keys(gd).filter(n=>gd[n]>0);
+  const sc=FOODS.map(food=>{const cv=gn.filter(n=>typeof food[n]==='number'&&food[n]>0),s=cv.reduce((a,n)=>a+Math.min((food[n]/gd[n])*100,100),0)/gn.length;return{food,cv,s:Math.round(s)}}).filter(x=>x.cv.length>=2).sort((a,b)=>b.s-a.s).slice(0,12);
+  let html=`<div class="panel-title">🏆 Best Foods for ${selectedGoal}</div><div class="bf-grid">`;
+  sc.forEach(({food,cv,s})=>{html+=`<div class="bf-card" onclick="addFromBest('${food.name.replace(/'/g,"\\'")}')"><div class="bf-top"><div class="bf-name">🥗 ${food.name}</div><div class="bf-pct">${s}%</div></div><div class="bf-nutrients">${cv.slice(0,4).join(' • ')}</div></div>`});
+  html+='</div>';
+  document.getElementById('rpanel-bestfoods').innerHTML=html;
+}
+
+function addFromBest(name){
+  const ex=Array.from(document.querySelectorAll('.food-input')).find(i=>i.getAttribute('data-selected')===name);
+  if(ex){toast(`${name} already added`,'err');return}
+  const empty=Array.from(document.querySelectorAll('.food-row')).find(r=>!r.querySelector('.food-input').getAttribute('data-selected'));
+  if(empty){const i=empty.querySelector('.food-input');i.value=name;i.setAttribute('data-selected',name)}
+  else{addFoodRow(name);const lr=document.querySelector('#foodRows .food-row:last-child');if(lr){const i=lr.querySelector('.food-input');i.value=name;i.setAttribute('data-selected',name)}}
+  uCB();toast(`Added ${name}`,'ok');
+}
+
+function renderTimeline(){
+  const tips=TIMELINE[selectedGoal]||TIMELINE.default;
+  document.getElementById('rpanel-timeline').innerHTML=`<div class="panel-title">📅 Timeline & Tips for ${selectedGoal}</div><div class="tl-section"><div class="tl-section-title">⏱ Expected Progress Timeline</div>${tips.timeline.map(t=>`<div class="tl-item">• ${t}</div>`).join('')}</div><div class="tl-section"><div class="tl-section-title">🔬 Key Biological Mechanisms</div>${tips.mechanisms.map(m=>`<div class="tl-item">• ${m}</div>`).join('')}</div>`;
+}
+
+function renderProgress(r){
+  const circ=251.33,offset=circ-(r.pct/100)*circ;
+  const og=Object.entries(GOALS).filter(([g])=>g!==selectedGoal).map(([g,gd])=>{const t=Object.entries(gd).filter(([,v])=>v>0),m=t.filter(([n,v])=>(r.totals[n]||0)>=v*0.8).length,p=Math.round((m/t.length)*100),fr=t.filter(([n,v])=>(r.totals[n]||0)>=v*0.8).slice(0,3).map(([n])=>n).join(' • ');return{g,p,fr}}).filter(x=>x.p>0).sort((a,b)=>b.p-a.p).slice(0,4);
+  const srt=[...r.bd].sort((a,b)=>b.percent-a.percent),top=srt[0]?.nutrient||'—',lack=srt[srt.length-1]?.nutrient||'—';
+  const cats={vitamin:[],mineral:[],special:[]};r.bd.forEach(n=>cats[n.category].push(n));
+  let nhtml=`<div class="np-header"><span>Nutrient</span><span>Progress</span><span>Value</span></div>`;
+  [['vitamin','💊 Vitamins'],['mineral','⚡ Minerals'],['special','🌿 Special']].forEach(([k,lbl])=>{
+    if(!cats[k].length)return;
+    nhtml+=`<div class="cat-sub">${lbl}</div>`;
+    cats[k].forEach((n,i)=>{
+      const bc=n.status==='great'?'nc-bar-green':n.status==='ok'?'nc-bar-yellow':'nc-bar-red',co=n.status==='great'?'var(--green)':n.status==='ok'?'var(--amber)':'var(--red)',ic=MINERALS.has(n.nutrient)?'⚡':VITAMINS.has(n.nutrient)?'💊':'🌿';
+      nhtml+=`<div class="np-row" style="animation-delay:${i*.03}s"><div class="np-name">${ic} ${n.nutrient}</div><div><div class="np-bar-wrap"><div class="np-bar ${bc}" data-w="${Math.min(n.percent,100)}" style="width:0%"></div></div><span style="font-size:.66rem;font-weight:700;color:${co}">${n.percent.toFixed(0)}%</span></div><div class="np-val">${n.current}/${n.target}${n.unit}</div></div>`;
+    });
+  });
+  document.getElementById('rpanel-progress').innerHTML=`
+    <div class="analysis-hero">
+      <div class="ring-wrap">
+        <svg class="ring-svg" viewBox="0 0 84 84"><circle class="ring-track" cx="42" cy="42" r="40"/><circle class="ring-fill" cx="42" cy="42" r="40" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" transform="rotate(-90 42 42)"/></svg>
+        <div class="ring-center"><span style="font-size:.95rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--primary)">${r.pct}%</span></div>
+      </div>
+      <div class="hero-stats"><h3>📊 Nutrition Analysis — ${selectedGoal}</h3><div class="stat-row">🎯 Goal Completion: ${r.pct}%</div><div class="stat-row">💪 Nutrients Met: ${r.met}/${r.total}</div><div class="stat-row">🥗 Foods Selected: ${r.foods.length}</div><div class="stat-row">🔥 Total Calories: ${r.cals} kcal</div></div>
+      <div class="top-minerals"><div class="tm-title">Top Minerals for Goal</div>${r.bd.filter(b=>MINERALS.has(b.nutrient)).slice(-3).reverse().map(b=>{const co=b.status==='great'?'var(--green)':b.status==='ok'?'var(--amber)':'var(--red)';return`<div class="tm-row"><span class="tm-dot" style="background:${co}"></span>${b.nutrient}: ${b.percent.toFixed(0)}%</div>`}).join('')}</div>
+    </div>
+    <div class="two-col">
+      <div>${nhtml}</div>
+      <div>
+        <div class="side-card"><div class="side-title">🎯 Goals Impact — Impact on Other Goals</div><p style="font-size:.72rem;color:var(--muted);margin-bottom:8px">Your food choices also support:</p>${og.map(x=>`<div class="gi-item"><div class="gi-name">${x.g}</div><div class="gi-bar-bg"><div class="gi-bar" style="width:${x.p}%"></div></div><div class="gi-meta"><span>${x.p}%</span><span>From: ${x.fr||'—'}</span></div></div>`).join('')}</div>
+        <div class="side-card"><div class="side-title">📋 Quick Stats</div><div class="qs-item">• Goal Completion: ${r.pct}%</div><div class="qs-item">• Nutrients Met: ${r.met}/${r.total}</div><div class="qs-item">• Top Nutrient: ${top}</div><div class="qs-item">• Most Lacking: ${lack}</div><div class="qs-item">• Calories: ${r.cals} kcal</div></div>
+      </div>
+    </div>`;
+  requestAnimationFrame(()=>{document.querySelectorAll('.np-bar[data-w]').forEach(b=>{setTimeout(()=>b.style.width=b.dataset.w+'%',60)})});
+}
+
+function renderViz(r){
+  if(!r)return;
+  const top10=[...r.bd].sort((a,b)=>b.percent-a.percent).slice(0,10);
+  let bars=top10.map(n=>{const w=Math.min(n.percent,100),co=n.status==='great'?'#10b981':n.status==='ok'?'#f59e0b':'#ef4444';return`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:.75rem;margin-bottom:3px"><span>${n.nutrient}</span><span style="font-family:'JetBrains Mono',monospace;font-weight:700;color:${co}">${n.percent.toFixed(0)}%</span></div><div style="height:10px;background:var(--border);border-radius:6px;overflow:hidden"><div style="height:100%;width:${w}%;background:${co};border-radius:6px;transition:width .8s cubic-bezier(.4,0,.2,1)" data-w="${w}"></div></div></div>`}).join('');
+  document.getElementById('rpanel-visualization').innerHTML=`<div class="panel-title">📊 Nutrient Visualization</div><div style="background:white;border:1.5px solid var(--border);border-radius:var(--r);padding:20px"><div style="font-size:.8rem;font-weight:700;color:var(--text2);margin-bottom:14px">Top 10 Nutrients — Progress vs Target</div>${bars}</div>`;
+  requestAnimationFrame(()=>{document.querySelectorAll('[data-w]').forEach(b=>setTimeout(()=>b.style.width=b.dataset.w+'%',60))});
+}
+
+function renderRec(r){
+  if(!r.sugg.length){document.getElementById('rpanel-recommendations').innerHTML='<div class="empty"><div class="empty-icon">🎉</div><p>All nutrients great! No critical gaps.</p></div>';return}
+  document.getElementById('rpanel-recommendations').innerHTML=`<div style="font-size:.85rem;font-weight:700;color:var(--primary);margin-bottom:4px">💡 Personalized Nutrient Suggestions</div><div style="font-size:.72rem;color:var(--muted);margin-bottom:12px">Click any food to add it to your list!</div>`+r.sugg.map(s=>`<div class="rec-item"><div class="rec-nutrient">⚠️ Low ${s.nutrient} — try adding:</div><div class="rec-foods">${s.foods.map(f=>`<span class="rec-tag" onclick="addFromBest('${f.replace(/'/g,"\\'")}')">+ ${f}</span>`).join('')}</div></div>`).join('');
+}
+
+function showSnackIdeas(){
+  document.getElementById('rtab-snacks').style.display='flex';
+  switchRight('snacks',document.getElementById('rtab-snacks'));
+  document.getElementById('rpanel-snacks').innerHTML=`<div class="panel-title">🍿 Smart Snacking Options</div><div class="snack-section"><div class="snack-section-title">🥢 Traditional Chinese Snacks (Healthy Options)</div>${SNACKS.traditional.map(s=>`<div class="snack-item"><span>${s.i}</span><span><strong>${s.n}</strong> — ${s.d}</span></div>`).join('')}</div><div class="snack-section"><div class="snack-section-title">🎯 Snacking for Specific Goals</div>${SNACKS.byGoal.map(s=>`<div class="snack-item"><span>•</span><span><strong>${s.g}:</strong> ${s.f}</span></div>`).join('')}</div>`;
+}
+
+function analyzeFood(){if(!lastResult){toast('Calculate nutrition first!','err');return}renderKeyNutrients(lastResult);switchRight('keynutrients',document.getElementById('rtab-keynutrients'))}
+
+function saveHist(r){try{const h=JSON.parse(localStorage.getItem('nt_hist')||'[]'),d=new Date().toISOString().slice(0,10);h.unshift({date:d,goal:selectedGoal,pct:r.pct,foods:r.foods,cals:r.cals,ts:Date.now()});localStorage.setItem('nt_hist',JSON.stringify(h.filter((l,i)=>!(i>0&&l.date===h[0].date&&l.goal===h[0].goal)).slice(0,60)))}catch(e){}}
+
+function renderAnalyticsScreen(){
+  try{
+    const h=JSON.parse(localStorage.getItem('nt_hist')||'[]'),el=document.getElementById('analyticsContent');
+    if(!h.length){el.innerHTML='<div class="empty"><div class="empty-icon">📊</div><p>No data yet. Calculate nutrition to see analytics!</p></div>';return}
+    const avg=Math.round(h.reduce((a,l)=>a+l.pct,0)/h.length),best=h.reduce((a,l)=>l.pct>a.pct?l:a,h[0]),avgC=Math.round(h.filter(l=>l.cals).reduce((a,l)=>a+l.cals,0)/(h.filter(l=>l.cals).length||1));
+    el.innerHTML=`<h2 style="font-size:1rem;font-weight:800;margin-bottom:14px">📊 Analytics Dashboard</h2><div class="analytics-grid"><div class="analytics-card"><div class="ac-value">${avg}%</div><div class="ac-label">Avg Goal Completion</div></div><div class="analytics-card"><div class="ac-value">${h.length}</div><div class="ac-label">Total Sessions</div></div><div class="analytics-card"><div class="ac-value">${best.pct}%</div><div class="ac-label">Best Session</div></div><div class="analytics-card"><div class="ac-value">${avgC}</div><div class="ac-label">Avg Calories</div></div></div><h3 style="font-size:.8rem;font-weight:700;margin-bottom:8px;color:var(--text2)">RECENT HISTORY</h3><div class="history-list">${h.slice(0,20).map((l,i)=>{const co=l.pct>=80?'var(--green)':l.pct>=50?'var(--amber)':'var(--red)';return`<div class="hist-item" style="animation-delay:${i*.04}s"><div class="hist-top"><div><div class="hist-date">${l.date}</div><div class="hist-goal">${l.goal}</div></div><div class="hist-pct" style="color:${co}">${l.pct}%</div></div><div class="hist-bar-bg"><div class="hist-bar-fill" style="width:${Math.min(l.pct,100)}%"></div></div><div class="hist-chips">${(l.foods||[]).slice(0,5).map(f=>`<span class="hist-chip">${f}</span>`).join('')}${l.foods?.length>5?`<span class="hist-chip">+${l.foods.length-5}</span>`:''}</div></div>`}).join('')}</div>`;
+  }catch(e){}
+}
+
+function switchMain(name,btn){document.querySelectorAll('.main-tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));btn.classList.add('active');document.getElementById('screen-'+name).classList.add('active');if(name==='analytics')renderAnalyticsScreen()}
+function switchRight(name,btn){document.querySelectorAll('.right-tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('.rpanel').forEach(p=>p.classList.remove('active'));btn.classList.add('active');document.getElementById('rpanel-'+name).classList.add('active');if(name==='visualization'&&lastResult)renderViz(lastResult)}
+let tT;function toast(msg,type='ok'){const t=document.getElementById('toast');t.textContent=msg;t.className='toast '+type+' show';clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2500)}
+init();
+</script>
+</body>
+</html>

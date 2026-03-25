@@ -1,0 +1,22 @@
+# Environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+
+# Docker
+*.log
+
+# Data & models
+*.pkl
+nutrition_data.json
+
+# OS
+.DS_Store
+Thumbs.db

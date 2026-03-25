@@ -1,0 +1,89 @@
+version: "3.9"
+
+# ══════════════════════════════════════════════════════
+#  MLOps Project — Docker Compose
+#  Services:
+#    1. nutritrack       → http://localhost:8000
+#    2. language-detector → http://localhost:8001
+#    3. sqlserver        → localhost:1433
+# ══════════════════════════════════════════════════════
+
+services:
+
+  # ── 1. NUTRITRACK ─────────────────────────────────
+  nutritrack:
+    build:
+      context: ./nutritrack
+      dockerfile: Dockerfile
+    container_name: nutritrack
+    ports:
+      - "8000:8000"
+    volumes:
+      - nutritrack_data:/app/data
+    environment:
+      - APP_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/goals"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - mlops_network
+
+  # ── 2. LANGUAGE DETECTOR ──────────────────────────
+  language-detector:
+    build:
+      context: ./language_detector
+      dockerfile: Dockerfile
+    container_name: language-detector
+    ports:
+      - "8001:80"
+    environment:
+      - APP_ENV=production
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - mlops_network
+
+  # ── 3. SQL SERVER 2022 ────────────────────────────
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sqlserver
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=${SA_PASSWORD:-YourPassword123!}
+      - MSSQL_PID=Express
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools/bin/sqlcmd", "-S", "localhost",
+             "-U", "sa", "-P", "${SA_PASSWORD:-YourPassword123!}",
+             "-Q", "SELECT 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - mlops_network
+
+# ── VOLUMES ───────────────────────────────────────────
+volumes:
+  nutritrack_data:
+    driver: local
+  sqlserver_data:
+    driver: local
+
+# ── NETWORKS ──────────────────────────────────────────
+networks:
+  mlops_network:
+    driver: bridge
